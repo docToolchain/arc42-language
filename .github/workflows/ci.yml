@@ -40,6 +40,12 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Install Playwright browsers
+        run: pnpm --filter @arc42/web exec playwright install chromium --with-deps
+
+      - name: Test e2e
+        run: pnpm run test:e2e
+
       - name: Cache build artifacts
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
