@@ -1,17 +1,21 @@
 import type { Rule, Diagnostic } from "../types.ts";
-import type { BuildingBlock, BuildingBlockDiagram, Workspace } from "../../model/types.ts";
+import type { Workspace } from "../../model/types.ts";
 import type { ReferenceIndex } from "../../resolver/types.ts";
-import { sourceContainsId } from "../mermaid-utils.ts";
+import { modelSource } from "../mermaid-utils.ts";
+import { BlockHierarchy } from "./building-block-hierarchy.ts";
 
 /**
- * H017 — A leaf building block is visualized without its parent.
+ * H017 — A building block is visualized without its parent.
  *
- * If a building block that has a `parent` appears in a building-block diagram,
- * its parent must also appear in the same diagram. Showing a child without its
- * parent hides the containment hierarchy and makes the diagram misleading.
+ * A child shown without its parent hides that an arrow to or from it crosses the
+ * parent's boundary. The parent must therefore appear in the same diagram.
  *
- * Union coverage: checked per-diagram (not across diagrams), because each diagram
- * is an independent view and the parent context must be visible in the same diagram.
+ * One parent may stay out: the one that encloses everything in a diagram that
+ * already opens a block below it. No arrow in that diagram can cross its
+ * boundary, so drawing it adds a frame but no information. This is the normal
+ * drill-down: `bb-tts` with its children and its siblings, without `bb-app`.
+ *
+ * Checked per diagram, because each diagram is an independent view.
  */
 export const h017BuildingBlockDiagramMissingParent: Rule = {
   meta: {
@@ -20,46 +24,35 @@ export const h017BuildingBlockDiagramMissingParent: Rule = {
     type: "suggestion",
     docs: {
       description:
-        "A building block is shown in a diagram without its parent — parent should also be included for hierarchy context",
+        "A building block is shown in a diagram without its parent, although the parent does not enclose the whole diagram",
       rationale:
-        "arc42 building-block diagrams show system decomposition. When a child block appears, its parent must also be visible so readers understand the containment structure. Omitting the parent loses the architectural hierarchy.",
+        "arc42 building-block diagrams show system decomposition. A child without its parent hides that a relationship crosses the boundary of that parent. Show the parent as a subgraph, unless it encloses everything in a drill-down diagram.",
       arc42Chapter: 5,
       recommended: true,
     },
   },
   check(workspace: Workspace, _index: ReferenceIndex): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
-
-    const blockById = new Map(
-      workspace.elements
-        .filter((e): e is BuildingBlock => e.kind === "building-block")
-        .map((b) => [b.id, b]),
-    );
+    const hierarchy = new BlockHierarchy(workspace);
 
     for (const diagram of workspace.diagrams) {
-      if (diagram.diagramType !== "building-block") continue;
-      if (!diagram.source || diagram.source.trim() === "") continue;
+      if (diagram.diagramType !== "building-block" || !diagram.source?.trim()) continue;
 
-      const bb = diagram as BuildingBlockDiagram;
+      const shown = hierarchy.shownIn(modelSource(diagram));
+      const isDrillDown = hierarchy.openedIn(shown).size > 0;
 
-      // For each block that has a parent, check the parent also appears in this diagram's source.
-      for (const block of blockById.values()) {
-        if (!block.parent) continue; // top-level block — no parent required
-        if (!sourceContainsId(diagram.source, block.id)) continue; // block not in this diagram — skip
+      for (const id of shown) {
+        const parent = hierarchy.blocks.get(id)?.parent;
+        if (!parent || shown.has(parent)) continue;
+        if (isDrillDown && [...shown].every((other) => hierarchy.isInside(other, parent))) continue;
 
-        if (!sourceContainsId(diagram.source, block.parent)) {
-          const parentBlock = blockById.get(block.parent);
-          const parentLabel = parentBlock
-            ? `'${block.parent}' (${parentBlock.title})`
-            : `'${block.parent}'`;
-          diagnostics.push({
-            code: "H017",
-            severity: "hint",
-            message: `Building block '${block.id}' (${block.title}) is shown without its parent ${parentLabel} — add the parent to preserve hierarchy context`,
-            file: bb.loc.file,
-            line: bb.loc.line,
-          });
-        }
+        diagnostics.push({
+          code: "H017",
+          severity: "hint",
+          message: `Building block ${hierarchy.label(id)} is shown without its parent ${hierarchy.label(parent)} — add the parent to preserve hierarchy context`,
+          file: diagram.loc.file,
+          line: diagram.loc.line,
+        });
       }
     }
 

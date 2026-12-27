@@ -6,7 +6,7 @@ import type {
   Workspace,
 } from "../../model/types.ts";
 import type { ReferenceIndex } from "../../resolver/types.ts";
-import { extractMermaidIds } from "../mermaid-utils.ts";
+import { extractMermaidIds, modelSource } from "../mermaid-utils.ts";
 import { idMatcher } from "@cli42/lib/schema";
 import { ELEMENT_SCHEMAS } from "../../model/schemas.ts";
 
@@ -67,7 +67,7 @@ export const e013BuildingBlockDiagramValidation: Rule = {
       if (diagram.diagramType !== "building-block") continue;
       if (!diagram.source || diagram.source.trim() === "") continue;
 
-      const sourceIds = extractMermaidIds(diagram.source);
+      const sourceIds = extractMermaidIds(modelSource(diagram));
 
       for (const id of sourceIds) {
         // Only flag ids that are model ids (see idMatcher) but no building block

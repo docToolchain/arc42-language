@@ -1,5 +1,5 @@
 import type { Diagnostic } from "../types.ts";
-import { extractMermaidEdges } from "../mermaid-utils.ts";
+import { extractMermaidEdges, modelSource } from "../mermaid-utils.ts";
 
 type DiagramType = "generic" | "sequence" | "deployment" | "building-block" | "context";
 
@@ -12,6 +12,7 @@ export function checkDuplicateEdges(
     id: string;
     diagramType: DiagramType;
     source: string;
+    aliases: string;
     loc: { file: string; line: number };
   }>,
   targetType: DiagramType,
@@ -23,7 +24,7 @@ export function checkDuplicateEdges(
     if (diagram.diagramType !== targetType) continue;
     if (!diagram.source || diagram.source.trim() === "") continue;
 
-    const edges = extractMermaidEdges(diagram.source);
+    const edges = extractMermaidEdges(modelSource(diagram));
 
     const seenEdges = new Set<string>();
 

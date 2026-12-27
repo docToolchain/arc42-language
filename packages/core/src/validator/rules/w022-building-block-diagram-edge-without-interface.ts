@@ -1,7 +1,7 @@
 import type { Rule, Diagnostic } from "../types.ts";
 import type { BuildingBlockDiagram, Workspace } from "../../model/types.ts";
 import type { ReferenceIndex } from "../../resolver/types.ts";
-import { extractMermaidEdges } from "../mermaid-utils.ts";
+import { extractMermaidEdges, modelSource } from "../mermaid-utils.ts";
 
 /** Validate that building-block diagram edges represent consumer → provider requirements. */
 export const w022BuildingBlockDiagramEdgeWithoutInterface: Rule = {
@@ -27,7 +27,7 @@ export const w022BuildingBlockDiagramEdgeWithoutInterface: Rule = {
     for (const diagram of workspace.diagrams) {
       if (diagram.diagramType !== "building-block" || !diagram.source?.trim()) continue;
       const bb = diagram as BuildingBlockDiagram;
-      for (const edge of extractMermaidEdges(diagram.source)) {
+      for (const edge of extractMermaidEdges(modelSource(diagram))) {
         const label = edge.label?.trim();
         const match = index.interfaceEdges.find(
           (candidate) =>

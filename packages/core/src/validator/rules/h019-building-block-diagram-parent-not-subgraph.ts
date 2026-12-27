@@ -1,7 +1,8 @@
 import type { Rule, Diagnostic } from "../types.ts";
-import type { BuildingBlock, BuildingBlockDiagram, Workspace } from "../../model/types.ts";
+import type { Workspace } from "../../model/types.ts";
 import type { ReferenceIndex } from "../../resolver/types.ts";
-import { sourceContainsId, extractMermaidSubgraphIds } from "../mermaid-utils.ts";
+import { extractMermaidSubgraphIds, modelSource } from "../mermaid-utils.ts";
+import { BlockHierarchy } from "./building-block-hierarchy.ts";
 
 /**
  * H019 — A parent block in a building-block diagram is not a subgraph.
@@ -34,50 +35,24 @@ export const h019BuildingBlockDiagramParentNotSubgraph: Rule = {
   },
   check(workspace: Workspace, _index: ReferenceIndex): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
-
-    const blockById = new Map(
-      workspace.elements
-        .filter((e): e is BuildingBlock => e.kind === "building-block")
-        .map((b) => [b.id, b]),
-    );
+    const hierarchy = new BlockHierarchy(workspace);
 
     for (const diagram of workspace.diagrams) {
-      if (diagram.diagramType !== "building-block") continue;
-      if (!diagram.source || diagram.source.trim() === "") continue;
+      if (diagram.diagramType !== "building-block" || !diagram.source?.trim()) continue;
 
-      const bb = diagram as BuildingBlockDiagram;
-      const subgraphIds = extractMermaidSubgraphIds(diagram.source);
+      const source = modelSource(diagram);
+      const subgraphIds = extractMermaidSubgraphIds(source);
 
-      // Collect all model block ids present in this diagram's source
-      const presentIds = new Set<string>();
-      for (const block of blockById.values()) {
-        if (sourceContainsId(diagram.source, block.id)) {
-          presentIds.add(block.id);
-        }
-      }
-
-      // Find parent blocks that have at least one child present
-      const parentsWithChildren = new Set<string>();
-      for (const blockId of presentIds) {
-        const block = blockById.get(blockId);
-        if (!block?.parent) continue;
-        if (presentIds.has(block.parent)) {
-          parentsWithChildren.add(block.parent);
-        }
-      }
-
-      // For each such parent, check it is declared as a subgraph
-      for (const parentId of parentsWithChildren) {
+      for (const parentId of hierarchy.openedIn(hierarchy.shownIn(source)).keys()) {
         if (subgraphIds.has(parentId)) continue; // correctly declared as subgraph — OK
 
-        const parentBlock = blockById.get(parentId);
-        const parentLabel = parentBlock ? `'${parentId}' (${parentBlock.title})` : `'${parentId}'`;
+        const title = hierarchy.blocks.get(parentId)?.title ?? parentId;
         diagnostics.push({
           code: "H019",
           severity: "hint",
-          message: `Diagram '${diagram.id}': parent block ${parentLabel} has children in this diagram but is not declared as a subgraph — use \`subgraph ${parentId}["${parentBlock?.title ?? parentId}"]\` to show containment`,
-          file: bb.loc.file,
-          line: bb.loc.line,
+          message: `Diagram '${diagram.id}': parent block ${hierarchy.label(parentId)} has children in this diagram but is not declared as a subgraph — use \`subgraph ${parentId}["${title}"]\` to show containment`,
+          file: diagram.loc.file,
+          line: diagram.loc.line,
         });
       }
     }
