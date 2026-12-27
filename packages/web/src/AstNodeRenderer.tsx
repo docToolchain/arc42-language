@@ -35,12 +35,12 @@ interface AstNodeRendererProps {
 }
 
 /**
- * Replace interface ids used as edge labels in Mermaid source with the interface protocol.
- * Falls back to the interface title if no protocol is defined.
- * If neither is useful, the label is left as-is.
+ * Replace interface ids used as edge labels in Mermaid source with the interface title.
+ * The title says what a relationship is for; the protocol is on the interface's card.
+ * Labels that name no interface are left as-is.
  *
  * Input:  `actor-customer -->|"if-customer-gateway"| bb-api-gateway`
- * Output: `actor-customer -->|"HTTPS / REST + JSON"| bb-api-gateway`
+ * Output: `actor-customer -->|"Customer API"| bb-api-gateway`
  */
 export function resolveInterfaceLabels(
   source: string,
@@ -49,8 +49,7 @@ export function resolveInterfaceLabels(
   return source.replace(/\|"([^"]+)"\|/g, (_match, label: string) => {
     const iface = interfaceMap.get(label.trim());
     if (!iface) return `|"${label}"|`;
-    const text = iface.protocol ?? iface.title;
-    return `|"${text}"|`;
+    return `|"${iface.title}"|`;
   });
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
-import { reconstructIgnoreSource } from "./AstNodeRenderer";
+import type { Interface } from "@arc42/core";
+import { reconstructIgnoreSource, resolveInterfaceLabels } from "./AstNodeRenderer";
 import { groupNodes } from "./DocumentView";
 
 describe("ignore directive rendering", () => {
@@ -43,5 +44,22 @@ describe("ignore directive rendering", () => {
     expect(groups).toHaveLength(1);
     expect(groups[0]).toMatchObject({ kind: "prose-run", block: { kind: "block" } });
     expect(groups[0]?.kind === "prose-run" ? groups[0].ignores : []).toHaveLength(1);
+  });
+});
+
+describe("interface labels in diagrams", () => {
+  const interfaces = new Map([
+    ["if-api", { id: "if-api", title: "Customer API", protocol: "HTTPS / REST" } as Interface],
+  ]);
+
+  test("shows the interface title, not its protocol", () => {
+    expect(resolveInterfaceLabels('graph TD\n  a -->|"if-api"| b', interfaces)).toBe(
+      'graph TD\n  a -->|"Customer API"| b',
+    );
+  });
+
+  test("keeps labels that name no interface", () => {
+    const source = 'graph TD\n  a -->|"reads"| b';
+    expect(resolveInterfaceLabels(source, interfaces)).toBe(source);
   });
 });

@@ -49,7 +49,7 @@
     "release": "pnpm publish --access public"
   },
   "dependencies": {
-    "mermaid": "11.17.2"
+    "mermaid": "13.0.0"
   },
   "devDependencies": {
     "@arc42/core": "workspace:*",
