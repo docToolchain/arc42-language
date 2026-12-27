@@ -48,9 +48,6 @@
     "version:major": "npm version major --no-git-tag-version",
     "release": "pnpm publish --access public"
   },
-  "dependencies": {
-    "mermaid": "13.0.0"
-  },
   "devDependencies": {
     "@arc42/core": "workspace:*",
     "@arc42/web": "workspace:*",

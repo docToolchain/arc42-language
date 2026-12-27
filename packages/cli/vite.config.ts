@@ -4,12 +4,12 @@ export default defineConfig({
   pack: {
     entry: "src/cli.ts",
     dts: false,
-    // Only clean the CLI bundle itself; dist/web/ is populated by build:web
-    // and must survive the clean step so serve can find the SPA assets.
-    clean: ["dist/cli.mjs"],
+    // Only clean the CLI bundle and its chunks; dist/web/ is populated by
+    // build:web and must survive the clean step so serve can find the SPA assets.
+    clean: ["dist/*.mjs"],
     deps: {
-      // Keep Mermaid as a runtime dependency: it is large, and the CLI loads
-      // it only to check diagrams.
+      // Bundle everything, Mermaid included: it comes with @cli42/lib and is
+      // loaded from its own chunks only when there are diagrams to check.
       onlyBundle: false,
       alwaysBundle: ["@arc42/core", "@arc42/web", "@arc42/workspace-fs", "@cli42/lib"],
     },

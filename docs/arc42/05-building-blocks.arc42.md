@@ -368,10 +368,10 @@ path: packages/core/src/workspace-diff.ts
 
 ### Mermaid Syntax
 
-A thin wrapper around the upstream `mermaid` npm package that exposes a Node-compatible,
-tree-shaken syntax check for Mermaid diagrams. Kept as a separate package to isolate the
-large Mermaid bundle from the rest of the toolchain. The Validator uses it to report invalid
-Mermaid syntax (E010, E012–E014) without bundling the full browser-oriented Mermaid runtime into `@arc42/core`.
+A thin wrapper around the Mermaid syntax check of `@cli42/lib`, which brings Mermaid itself and
+fixes its version. It is kept as a separate package to isolate the large Mermaid bundle from the
+rest of the toolchain: the CLI loads it only when there are diagrams to check. The Validator uses
+it to report invalid Mermaid syntax (E010, E012–E014).
 
 ```arc42
 :::building-block
