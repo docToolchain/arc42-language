@@ -10,8 +10,8 @@ import {
 } from "../mermaid-utils.ts";
 import { BlockHierarchy } from "./building-block-hierarchy.ts";
 
-function relationshipKey(consumer: string, provider: string, interfaceId: string): string {
-  return `${consumer}→${provider}|${interfaceId}`;
+function relationshipKey(from: string, provider: string, interfaceId: string): string {
+  return `${from}→${provider}|${interfaceId}`;
 }
 
 /**
@@ -23,6 +23,10 @@ function relationshipKey(consumer: string, provider: string, interfaceId: string
  * the consumer to the provider with the interface id as its label. A hint fires for
  * each relationship whose endpoints are both visualized but that no diagram draws.
  * It is not enough that the interface id appears on the edge of another consumer.
+ *
+ * A realization (a block realizes an interface of a provider) is drawn the same way.
+ * None is needed if the realizing block lies inside the provider: the nesting
+ * already shows that the part belongs to the block whose interface it realizes.
  *
  * Edges are only extracted from flowcharts. In other notations, such as class
  * diagrams, the interface id in the source is enough.
@@ -36,7 +40,7 @@ export const h016BuildingBlockDiagramMissingInterfaces: Rule = {
       description:
         "A relationship between visualized building blocks is not drawn in any building-block diagram",
       rationale:
-        "When both the consumer and the provider of an interface are visualized, an edge between them must appear in at least one diagram. Otherwise the diagrams silently hide a relationship, for example one that crosses the boundary of a parent.",
+        "When both the consumer and the provider of an interface are visualized, an edge between them must appear in at least one diagram. Otherwise the diagrams silently hide a relationship, for example one that crosses the boundary of a parent. The same holds for a block that realizes an interface of another block, unless it is nested inside that block.",
       arc42Chapter: 5,
       recommended: true,
     },
@@ -66,18 +70,33 @@ export const h016BuildingBlockDiagramMissingInterfaces: Rule = {
       );
       const otherSources = sources.filter((source) => !isFlowchart(source)).join("\n");
 
-      for (const { consumer, provider, interface: ifaceId } of index.interfaceEdges) {
-        if (!shown.has(consumer) || !shown.has(provider)) continue;
-        if (drawn.has(relationshipKey(consumer, provider, ifaceId))) continue;
-        if (sourceContainsId(otherSources, ifaceId)) continue;
+      const report = (
+        from: string,
+        verb: "requires" | "realizes",
+        provider: string,
+        ifaceId: string,
+      ) => {
+        if (!shown.has(from) || !shown.has(provider)) return;
+        const key = relationshipKey(from, provider, ifaceId);
+        if (drawn.has(key) || sourceContainsId(otherSources, ifaceId)) return;
+        drawn.add(key); // one edge covers a block that both requires and realizes the interface
 
+        const link = verb === "requires" ? "-->" : "-.->";
         diagnostics.push({
           code: "H016",
           severity: "hint",
-          message: `Building block ${hierarchy.label(consumer)} requires interface '${ifaceId}' of ${hierarchy.label(provider)}, but no building-block diagram draws this relationship — add ${consumer} -->|"${ifaceId}"| ${provider}`,
+          message: `Building block ${hierarchy.label(from)} ${verb} interface '${ifaceId}' of ${hierarchy.label(provider)}, but no building-block diagram draws this relationship — add ${from} ${link}|"${ifaceId}"| ${provider}`,
           file: firstDiagram.loc.file,
           line: firstDiagram.loc.line,
         });
+      };
+
+      for (const { consumer, provider, interface: ifaceId } of index.interfaceEdges) {
+        report(consumer, "requires", provider, ifaceId);
+      }
+      for (const { realizer, provider, interface: ifaceId } of index.realizationEdges) {
+        if (realizer === provider || hierarchy.isInside(realizer, provider)) continue;
+        report(realizer, "realizes", provider, ifaceId);
       }
     }
 

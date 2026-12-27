@@ -12,6 +12,7 @@ export interface Edge {
     | "parent"
     | "provides"
     | "requires"
+    | "realizes"
     | "addresses"
     | "supersedes"
     | "involves"
@@ -22,6 +23,13 @@ export interface Edge {
 /** Derived consumer-to-provider relationship from interface requirements */
 export interface DirectedInterfaceEdge {
   consumer: string;
+  provider: string;
+  interface: string;
+}
+
+/** Derived relationship from a block that implements an interface to the block that provides it */
+export interface RealizationEdge {
+  realizer: string;
   provider: string;
   interface: string;
 }
@@ -37,4 +45,6 @@ export interface ReferenceIndex {
   edges: Edge[];
   /** Derived consumer→provider edges (from requires + provider fields) */
   interfaceEdges: DirectedInterfaceEdge[];
+  /** Derived realizer→provider edges (from realizes + provider fields) */
+  realizationEdges: RealizationEdge[];
 }

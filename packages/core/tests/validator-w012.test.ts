@@ -20,6 +20,7 @@ describe("validator › W012", () => {
         title: "API",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
     ]);
@@ -36,6 +37,7 @@ describe("validator › W012", () => {
         title: "Composite",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
       {
@@ -45,6 +47,7 @@ describe("validator › W012", () => {
         parent: "bb-composite",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(5),
       },
       {
@@ -53,6 +56,7 @@ describe("validator › W012", () => {
         title: "Unmapped",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(9),
       },
       { kind: "deployment-node", id: "node-root", title: "Root", hosts: [], loc: loc(13) },
@@ -82,6 +86,7 @@ describe("validator › W012", () => {
         title: "API",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
       {

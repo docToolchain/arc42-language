@@ -13,6 +13,7 @@ function bb(id: string, path?: string): Element {
     title: id,
     implements: [],
     requires: [],
+    realizes: [],
     loc: { file: "05-building-blocks.arc42.md", line: 1 },
     ...(path !== undefined ? { path } : {}),
   } as Element;

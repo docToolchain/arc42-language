@@ -109,6 +109,7 @@ describe("runtime scenarios", () => {
       title: "A",
       implements: [],
       requires: [],
+      realizes: [],
       loc: { file: "runtime.arc42.md", line: 1 },
     });
     covered.elements.push({
@@ -117,6 +118,7 @@ describe("runtime scenarios", () => {
       title: "B",
       implements: [],
       requires: [],
+      realizes: [],
       loc: { file: "runtime.arc42.md", line: 2 },
     });
     covered.elements.push({

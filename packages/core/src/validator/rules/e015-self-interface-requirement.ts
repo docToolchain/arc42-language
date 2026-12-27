@@ -8,9 +8,9 @@ export const e015SelfInterfaceRequirement: Rule = {
     severity: "error",
     type: "problem",
     docs: {
-      description: "Building-block requires an interface it provides itself",
+      description: "Building-block requires or realizes an interface it provides itself",
       rationale:
-        "A requirement must represent a dependency on another provider, not a self-reference.",
+        "A requirement must represent a dependency on another provider, not a self-reference. The provider of an interface realizes it by default; `realizes` names other blocks that implement it.",
       arc42Chapter: 5,
       recommended: true,
     },
@@ -25,6 +25,16 @@ export const e015SelfInterfaceRequirement: Rule = {
           code: "E015",
           severity: "error",
           message: `Building-block '${element.id}' requires interface '${edge.interface}' that it provides itself`,
+          file: element.loc.file,
+          line: element.loc.line,
+        });
+      }
+      for (const edge of index.realizationEdges) {
+        if (edge.realizer !== element.id || edge.provider !== element.id) continue;
+        diagnostics.push({
+          code: "E015",
+          severity: "error",
+          message: `Building-block '${element.id}' realizes interface '${edge.interface}' that it provides itself — remove it from realizes`,
           file: element.loc.file,
           line: element.loc.line,
         });

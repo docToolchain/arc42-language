@@ -20,6 +20,7 @@ describe("W002 — isolated building-block", () => {
         title: "Parent",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
       {
@@ -29,6 +30,7 @@ describe("W002 — isolated building-block", () => {
         parent: "bb-parent",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(5),
       },
     ]);
@@ -45,6 +47,7 @@ describe("W002 — isolated building-block", () => {
         title: "Root",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
     ]);
@@ -61,6 +64,7 @@ describe("W002 — isolated building-block", () => {
         title: "Parent",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
       {
@@ -70,6 +74,7 @@ describe("W002 — isolated building-block", () => {
         parent: "bb-parent",
         implements: [],
         requires: ["i-1"],
+        realizes: [],
         loc: loc(5),
       },
       {
@@ -79,6 +84,7 @@ describe("W002 — isolated building-block", () => {
         parent: "bb-parent",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(9),
       },
       { kind: "interface", id: "i-1", title: "I", provider: "bb-2", loc: loc(13) },

@@ -21,6 +21,7 @@ describe("E003 — circular parent reference", () => {
         parent: "bb-b",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
       {
@@ -30,6 +31,7 @@ describe("E003 — circular parent reference", () => {
         parent: "bb-a",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(5),
       },
     ]);

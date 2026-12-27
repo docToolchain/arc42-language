@@ -1,7 +1,7 @@
 import { buildIndex as buildReferenceIndex } from "@cli42/lib/model";
 import { ELEMENT_SCHEMAS } from "../model/schemas.ts";
 import type { Workspace, Element } from "../model/types.ts";
-import type { ReferenceIndex, Edge, DirectedInterfaceEdge } from "./types.ts";
+import type { ReferenceIndex, Edge, DirectedInterfaceEdge, RealizationEdge } from "./types.ts";
 
 /**
  * Derive consumer→provider interface edges from the model.
@@ -49,12 +49,30 @@ export function deriveInterfaceEdges(workspace: Workspace): DirectedInterfaceEdg
   return edges;
 }
 
+/** Derive which building block realizes an interface of which provider. */
+export function deriveRealizationEdges(workspace: Workspace): RealizationEdge[] {
+  const providers = new Map(
+    workspace.elements.flatMap((el) => (el.kind === "interface" ? [[el.id, el.provider]] : [])),
+  );
+  return workspace.elements.flatMap((el) => {
+    if (el.kind !== "building-block") return [];
+    return el.realizes.flatMap((id) => {
+      const provider = providers.get(id);
+      return provider ? [{ realizer: el.id, provider, interface: id }] : [];
+    });
+  });
+}
+
 /**
  * Index the references between elements. The edges come from the
  * cross-references the schemas declare (see ELEMENT_SCHEMAS); the derived
- * consumer → provider interface edges are added.
+ * consumer → provider and realizer → provider edges are added.
  */
 export function buildIndex(workspace: Workspace): ReferenceIndex {
   const index = buildReferenceIndex<Element, Edge["relation"]>(workspace.elements, ELEMENT_SCHEMAS);
-  return { ...index, interfaceEdges: deriveInterfaceEdges(workspace) };
+  return {
+    ...index,
+    interfaceEdges: deriveInterfaceEdges(workspace),
+    realizationEdges: deriveRealizationEdges(workspace),
+  };
 }

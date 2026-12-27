@@ -20,6 +20,7 @@ describe("W012 and H012 — deployment mapping and empty nodes", () => {
         title: "API",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
     ]);
@@ -38,6 +39,7 @@ describe("W012 and H012 — deployment mapping and empty nodes", () => {
         title: "Composite",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
       {
@@ -47,6 +49,7 @@ describe("W012 and H012 — deployment mapping and empty nodes", () => {
         parent: "bb-composite",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(5),
       },
       {
@@ -55,6 +58,7 @@ describe("W012 and H012 — deployment mapping and empty nodes", () => {
         title: "Unmapped",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(9),
       },
       { kind: "deployment-node", id: "node-root", title: "Root", hosts: [], loc: loc(13) },
@@ -84,6 +88,7 @@ describe("W012 and H012 — deployment mapping and empty nodes", () => {
         title: "API",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
       {

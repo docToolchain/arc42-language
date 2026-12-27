@@ -198,6 +198,10 @@ export const BuildingBlockSchema = z
     requires: splitListSchema.meta({
       description: "Comma-separated IDs of interfaces this building block requires",
     }),
+    realizes: splitListSchema.meta({
+      description:
+        "Comma-separated IDs of interfaces another building block provides and this one implements, e.g. a part of the provider or an adapter; several blocks may realize the same interface",
+    }),
   })
   .meta({
     description: "An independently deployable software component or group of components.",
@@ -207,12 +211,14 @@ export const BuildingBlockSchema = z
       { field: "parent", targetKind: "building-block", cardinality: "one", relation: "parent" },
       { field: "implements", targetKind: "concept", cardinality: "many", relation: "implements" },
       { field: "requires", targetKind: "interface", cardinality: "many", relation: "requires" },
+      { field: "realizes", targetKind: "interface", cardinality: "many", relation: "realizes" },
     ] satisfies CrossRefMeta[],
     authoringTips: [
       "The building block view is mandatory — always document at least level 1 (the top-level decomposition) as your starting point (arc42 Tip 5-3).",
       "Document the *responsibility* of every important black box — what it does, not how it does it (arc42 Tip 5-5).",
       "Organise building blocks hierarchically using parent to model decomposition across levels (arc42 Tip 5-2).",
       "Link to concepts via implements to make cross-cutting concerns traceable across the codebase (arc42 Tip 8-11).",
+      "Use requires for interfaces the block uses, and realizes for interfaces it implements on behalf of their provider: the provider owns the contract, a part or an adapter realizes it. In a building-block diagram, draw a realization as a dotted edge from the realizing block to the provider (`bb-part -.->|if-x| bb-whole`); inside the provider's own subgraph the edge may be left out.",
       "H004: a building-block not referenced by any interface triggers this hint — either add an interface with this block as `provider`, or verify the block is not dead code.",
       "H022: root blocks (no `parent`) must be reachable from at least one actor via the interface graph. If no actor uses this block's interfaces, add an actor in chapter 3 that requires one of its interfaces.",
     ],
