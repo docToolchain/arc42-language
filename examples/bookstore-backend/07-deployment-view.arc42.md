@@ -45,15 +45,15 @@ architecture-beta
     service redis_cache(disk)[Redis] in dn-prod-redis
     service sqs(server)[SQS] in dn-prod-sqs
 
-    alb_gw:R --> L:catalog
-    alb_gw:R --> L:order
-    alb_gw:R --> L:auth
+    alb_gw:B --> T:catalog
+    alb_gw:B --> T:order
+    alb_gw:B --> T:auth
     catalog:B --> T:rds_catalog
     catalog:B --> T:redis_cache
     order:B --> T:rds_order
     order:B --> T:sqs
     auth:B --> T:rds_auth
-    sqs:B --> T:notify
+    sqs:R --> L:notify
 ```
 
 ## Production Load Balancer

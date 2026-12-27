@@ -41,9 +41,8 @@ describe("parseMermaid", () => {
     expect(result).toMatchObject({ ok: true, notation: "flowchart", diagramType: "flowchart-v2" });
   });
 
-  it("parses flowchart with unquoted pipe-label edge in Node (DOMPurify fallback)", async () => {
-    // Regression test: Mermaid 11.17.2 calls DOMPurify for unquoted |label| edges
-    // in Node environments. withoutBrowserText must strip them before the structural retry.
+  it("parses flowchart with unquoted pipe-label edge in Node", async () => {
+    // Regression test: Mermaid 11 could not parse unquoted |label| edges in Node.
     const result = await parseMermaid({
       notation: "flowchart",
       source: `graph TD
@@ -56,7 +55,7 @@ describe("parseMermaid", () => {
 
   it("parses flowchart with subgraph containing special chars and unquoted edge labels", async () => {
     // Regression test: the combination of a subgraph with a quoted title (en-dash),
-    // multiple nodes, and unquoted pipe labels triggers a three-level DOMPurify fallback.
+    // multiple nodes, and unquoted pipe labels failed in Node with Mermaid 11.
     // This is the exact pattern used in arc42 building-block diagrams.
     const result = await parseMermaid({
       notation: "flowchart",
@@ -73,11 +72,8 @@ describe("parseMermaid", () => {
   });
 
   it("parses flowchart with unquoted subgraph title and bracket node labels (E014 repro)", async () => {
-    // Regression: Mermaid 11.17.2 calls DOMPurify for unquoted [Label] node shapes
-    // and unquoted `subgraph id [Title]` forms in Node environments.
-    // withoutBrowserText must strip all of these so the structural retry succeeds.
-    // Previously the fallback was skipped because withoutBrowserText produced no
-    // change (normalized === source), causing E014 to fire on valid diagrams.
+    // Regression: Mermaid 11 could not parse unquoted [Label] node shapes and
+    // `subgraph id [Title]` in Node, so E014 fired on valid diagrams.
     const result = await parseMermaid({
       notation: "flowchart",
       source: `flowchart LR
