@@ -96,21 +96,6 @@ implements: concept-logging, concept-error-handling
 
 ````
 
-## Using and implementing an interface
-
-An interface belongs to the building block that provides it. Other blocks relate to it in two ways: `requires` says that a block uses the interface, `realizes` says that it implements the interface for the provider. Several blocks may realize the same interface, for example the parts of the provider or interchangeable adapters.
-
-```arc42
-:::building-block
-id: bb-microphone
-title: Microphone
-parent: bb-voice
-realizes: if-audio-in
-:::
-```
-
-In a building-block diagram, a requirement is an edge to the provider, and a realization is a dotted one: `bb-microphone -.->|"if-audio-in"| bb-voice`. If the block is nested inside the provider, as here, the edge may be left out.
-
 ## Custom attributes
 
 Any block may carry project-specific attributes whose names start with `x-`, like `x-` fields in OpenAPI. The tool passes them through without interpreting them: `arc42 validate` does not report them (no `WG01`, also not under `--strict`), and `arc42 get --format json` returns them in an `extensions` object keyed by the name without the prefix.
