@@ -213,6 +213,7 @@ export class MarkdownGetRenderer implements GetRenderer {
     if (el.parent) f.push(`parent: ${el.parent}`);
     if (el.implements.length > 0) f.push(`implements: ${el.implements.join(", ")}`);
     if (el.requires.length > 0) f.push(`requires: ${el.requires.join(", ")}`);
+    if (el.realizes.length > 0) f.push(`realizes: ${el.realizes.join(", ")}`);
     if (el.path) f.push(`path: ${el.path}`);
     return f;
   }

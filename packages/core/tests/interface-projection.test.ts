@@ -22,6 +22,7 @@ function workspace(): Workspace {
         title: "Client",
         implements: [],
         requires: ["if-api"],
+        realizes: [],
         loc: loc(2),
       },
       {
@@ -30,6 +31,7 @@ function workspace(): Workspace {
         title: "API",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(3),
       },
       { kind: "interface", id: "if-api", title: "API", provider: "bb-api", loc: loc(4) },

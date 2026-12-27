@@ -31,7 +31,15 @@ describe("H008 — actor without required interface", () => {
         requires: ["i-1"],
         loc: loc(1),
       },
-      { kind: "building-block", id: "bb-1", title: "B", implements: [], requires: [], loc: loc(5) },
+      {
+        kind: "building-block",
+        id: "bb-1",
+        title: "B",
+        implements: [],
+        requires: [],
+        realizes: [],
+        loc: loc(5),
+      },
       { kind: "interface", id: "i-1", title: "I", provider: "bb-1", loc: loc(9) },
     ]);
     const idx = buildIndex(ws);

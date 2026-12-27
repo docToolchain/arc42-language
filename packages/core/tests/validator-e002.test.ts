@@ -21,6 +21,7 @@ describe("E002 — unresolved reference", () => {
         parent: "bb-missing",
         implements: [],
         requires: [],
+        realizes: [],
         loc: loc(1),
       },
     ]);

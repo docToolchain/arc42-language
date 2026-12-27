@@ -152,6 +152,9 @@ export class TextGetRenderer implements GetRenderer {
     if (el.requires.length > 0) {
       lines.push(`    requires: ${el.requires.join(", ")}`);
     }
+    if (el.realizes.length > 0) {
+      lines.push(`    realizes: ${el.realizes.join(", ")}`);
+    }
 
     if (el.parent) {
       lines.push(`    parent: ${el.parent}`);
@@ -271,6 +274,7 @@ export class TextGetRenderer implements GetRenderer {
         if (el.parent) lines.push(`  parent: ${el.parent}`);
         if (el.implements.length > 0) lines.push(`  implements: ${el.implements.join(", ")}`);
         if (el.requires.length > 0) lines.push(`  requires: ${el.requires.join(", ")}`);
+        if (el.realizes.length > 0) lines.push(`  realizes: ${el.realizes.join(", ")}`);
         if (el.path) lines.push(`  path: ${el.path}`);
         break;
       case "interface":

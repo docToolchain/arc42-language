@@ -95,6 +95,8 @@ export interface MermaidEdge {
   to: string;
   /** The label content between `|"..."| ` delimiters, or undefined if no label. */
   label: string | undefined;
+  /** Whether the line is dotted (`-.->`). */
+  dotted: boolean;
 }
 
 /** A node id, stopping before a link such as `-->` that follows without a space. */
@@ -120,7 +122,7 @@ function unquote(label: string): string {
  * links, inline node shapes on either side, chains (`a --> b --> c`) and
  * node lists (`a & b --> c`).
  *
- * Returns `{ from, to, label }`; `label` is `undefined` if there is none.
+ * Returns `{ from, to, label, dotted }`; `label` is `undefined` if there is none.
  */
 export function extractMermaidEdges(source: string): MermaidEdge[] {
   const edges: MermaidEdge[] = [];
@@ -151,10 +153,12 @@ export function extractMermaidEdges(source: string): MermaidEdge[] {
       if (!link && !take(OPEN_LINK)) break;
       const targets = takeNodes();
       if (link) {
-        const label = link[2] ?? link[1];
+        const written = link[2] ?? link[1];
+        const label = written === undefined ? undefined : unquote(written);
+        const dotted = link[0].trimStart().startsWith("-.");
         for (const from of sources) {
           for (const to of targets) {
-            edges.push({ from, to, label: label === undefined ? undefined : unquote(label) });
+            edges.push({ from, to, label, dotted });
           }
         }
       }

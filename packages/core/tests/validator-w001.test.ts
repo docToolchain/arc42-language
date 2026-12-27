@@ -28,6 +28,7 @@ describe("W001 — concept not implemented", () => {
         title: "Logger",
         implements: ["c-1"],
         requires: [],
+        realizes: [],
         loc: loc(5),
       },
     ]);

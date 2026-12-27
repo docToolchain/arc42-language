@@ -15,6 +15,7 @@ const block = (id: string, requires: string[] = [], parent?: string): Element =>
   title: id,
   implements: [],
   requires,
+  realizes: [],
   ...(parent ? { parent } : {}),
   loc: loc(),
 });

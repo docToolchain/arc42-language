@@ -61,6 +61,12 @@ export const h022BuildingBlockNoActorPath: Rule = {
       providers.push(edge.provider);
     }
 
+    // Whoever uses an interface also reaches the blocks that realize it
+    const realizersOf = new Map<string, string[]>();
+    for (const { provider, realizer } of index.realizationEdges) {
+      realizersOf.set(provider, [...(realizersOf.get(provider) ?? []), realizer]);
+    }
+
     // Decomposition: parent → children, and child → parent
     const parentOf = new Map<string, string>();
     const childrenOf = new Map<string, string[]>();
@@ -94,6 +100,7 @@ export const h022BuildingBlockNoActorPath: Rule = {
     while (queue.length > 0) {
       const current = queue.shift()!;
       consumerToProviders.get(current)?.forEach(reach);
+      realizersOf.get(current)?.forEach(reach);
       const parent = parentOf.get(current);
       if (parent) reach(parent);
       childrenOf.get(current)?.forEach(reach);

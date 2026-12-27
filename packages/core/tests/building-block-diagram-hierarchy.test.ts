@@ -220,7 +220,7 @@ describe("aliases", () => {
 });
 
 describe("extractMermaidEdges", () => {
-  const edge = (label?: string) => [{ from: "bb-a", to: "bb-b", label }];
+  const edge = (label?: string, dotted = false) => [{ from: "bb-a", to: "bb-b", label, dotted }];
 
   test.each([
     [`bb-a --> bb-b`, edge()],
@@ -229,8 +229,8 @@ describe("extractMermaidEdges", () => {
     [`bb-a -->|if-x| bb-b`, edge("if-x")],
     [`bb-a -- if-x --> bb-b`, edge("if-x")],
     [`bb-a -- "if-x" --> bb-b`, edge("if-x")],
-    [`bb-a -.->|if-x| bb-b`, edge("if-x")],
-    [`bb-a -. if-x .-> bb-b`, edge("if-x")],
+    [`bb-a -.->|if-x| bb-b`, edge("if-x", true)],
+    [`bb-a -. if-x .-> bb-b`, edge("if-x", true)],
     [`bb-a ==>|if-x| bb-b`, edge("if-x")],
     [`bb-a["A (1)"] -->|if-x| bb-b(["B"]):::cls;`, edge("if-x")],
     [`bb-a --- bb-b`, []],

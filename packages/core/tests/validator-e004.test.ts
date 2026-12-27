@@ -15,7 +15,15 @@ describe("E004 — interface provider is not a building-block", () => {
   test("emitted when interface provider is a non-building-block element", () => {
     const ws = makeWorkspace([
       { kind: "quality-goal", id: "qg-1", title: "Q", priority: "high", loc: loc(1) },
-      { kind: "building-block", id: "bb-1", title: "B", implements: [], requires: [], loc: loc(5) },
+      {
+        kind: "building-block",
+        id: "bb-1",
+        title: "B",
+        implements: [],
+        requires: [],
+        realizes: [],
+        loc: loc(5),
+      },
       { kind: "interface", id: "i-1", title: "I", provider: "qg-1", loc: loc(9) },
     ]);
     const idx = buildIndex(ws);
@@ -33,7 +41,15 @@ describe("E004 — interface provider is not a building-block", () => {
         requires: ["i-1"],
         loc: loc(1),
       },
-      { kind: "building-block", id: "bb-1", title: "B", implements: [], requires: [], loc: loc(5) },
+      {
+        kind: "building-block",
+        id: "bb-1",
+        title: "B",
+        implements: [],
+        requires: [],
+        realizes: [],
+        loc: loc(5),
+      },
       { kind: "interface", id: "i-1", title: "I", provider: "bb-1", loc: loc(9) },
     ]);
     const idx = buildIndex(ws);

@@ -23,6 +23,7 @@ export const w002IsolatedBuildingBlock: Rule = {
       if (el.kind === "interface") interfaceIds.add(el.provider);
     }
     for (const edge of index.interfaceEdges) interfaceIds.add(edge.consumer);
+    for (const edge of index.realizationEdges) interfaceIds.add(edge.realizer);
     for (const el of workspace.elements) {
       if (el.kind !== "building-block") continue;
       // Root blocks (no parent) are checked by H004 at hint level.

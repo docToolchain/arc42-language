@@ -23,7 +23,9 @@ export const h004BuildingBlockUnreferencedByInterface: Rule = {
     const hasInterface = (id: string) =>
       workspace.elements.some(
         (candidate) => candidate.kind === "interface" && candidate.provider === id,
-      ) || index.interfaceEdges.some((edge) => edge.consumer === id || edge.provider === id);
+      ) ||
+      index.interfaceEdges.some((edge) => edge.consumer === id || edge.provider === id) ||
+      index.realizationEdges.some((edge) => edge.realizer === id);
     for (const el of blocks) {
       // Leaf blocks (those inside a parent) are excluded to avoid false positives
       if (el.parent) continue;
