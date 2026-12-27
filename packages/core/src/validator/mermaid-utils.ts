@@ -2,6 +2,40 @@
  * Shared Mermaid source utilities for diagram validation rules.
  */
 
+import type { DiagramArtifact } from "../model/types.ts";
+
+/**
+ * Parse the `aliases` field of a diagram into a safe-id → model-id map.
+ * Format: `bb_api=bb-api, bb_db=bb-db`. Malformed entries are skipped.
+ */
+function parseAliases(aliases: string): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const pair of aliases.split(",")) {
+    const [safeId, modelId] = pair.split("=").map((part) => part.trim());
+    if (safeId && modelId) map.set(safeId, modelId);
+  }
+  return map;
+}
+
+/**
+ * The Mermaid source of a diagram with every alias replaced by its model id,
+ * so that rules compare model ids only. Node labels (text in brackets) are
+ * display text and stay as written.
+ */
+export function modelSource(diagram: Pick<DiagramArtifact, "source" | "aliases">): string {
+  const aliases = parseAliases(diagram.aliases ?? "");
+  if (aliases.size === 0) return diagram.source;
+  return diagram.source.replace(
+    /"[^"\n]*"|\[[^\]\n]*\]|\([^)\n]*\)|[a-zA-Z_](?:\w|-(?=\w))*/g,
+    (token) => aliases.get(token) ?? token,
+  );
+}
+
+/** Whether the source is a Mermaid flowchart, the only notation whose edges are extracted. */
+export function isFlowchart(source: string): boolean {
+  return /^\s*(?:graph|flowchart)\b/m.test(source);
+}
+
 const MERMAID_KEYWORDS = new Set([
   "graph",
   "TD",
@@ -63,50 +97,68 @@ export interface MermaidEdge {
   label: string | undefined;
 }
 
+/** A node id, stopping before a link such as `-->` that follows without a space. */
+const NODE_ID = /[a-zA-Z](?:\w|-(?=\w))*/y;
+/** An inline node shape such as `["Label"]` or `(["Label"])`, and a `:::class` suffix. */
+const NODE_SHAPE = /(?:\s*[[({]+(?:"[^"]*"|[^\])}"])*[\])}]+)?(?::::[\w-]+)?/y;
+/** A directed link: `-->`, `-.->`, `==>`, with the label in it (`-- text -->`) or after it. */
+const LINK =
+  /\s*(?:(?:-{2,}|={2,}|-\.+-)>|(?:--|==|-\.)\s+("[^"]*"|[^">|]+?)\s*(?:-{2,}|={2,}|\.+-)>)(?:\s*\|([^|]*)\|)?\s*/y;
+/** An undirected link: carries no consumer or provider, but may continue a chain. */
+const OPEN_LINK = /\s*(?:-{3,}|={3,}|-\.+-)(?!>)(?:\s*\|[^|]*\|)?\s*/y;
+const AMPERSAND = /\s*&\s*/y;
+
+function unquote(label: string): string {
+  return label.trim().replace(/^"(.*)"$/, "$1");
+}
+
 /**
- * Extract all edges from a Mermaid `graph TD` source string.
+ * Extract all directed edges from a Mermaid flowchart source string.
  *
- * Handles the canonical form used in arc42 diagrams:
- *   sourceId -->|"label"| targetId
- *   sourceId --> targetId  (no label)
+ * Handles labels with and without quotes, inside or after the link
+ * (`a -->|"if-x"| b`, `a -->|if-x| b`, `a -- if-x --> b`), dotted and thick
+ * links, inline node shapes on either side, chains (`a --> b --> c`) and
+ * node lists (`a & b --> c`).
  *
- * Also handles inline node definitions on the source side:
- *   sourceId["Label"] -->|"if-x"| targetId
- *
- * Returns `{ from, to, label }` — label is the raw string between `|"..."| `,
- * stripped of surrounding quotes. If no label is present, label is `undefined`.
+ * Returns `{ from, to, label }`; `label` is `undefined` if there is none.
  */
 export function extractMermaidEdges(source: string): MermaidEdge[] {
   const edges: MermaidEdge[] = [];
-  const lines = source.split("\n");
 
-  for (const line of lines) {
-    if (!line.includes("-->")) continue;
+  for (const rawLine of source.split("\n")) {
+    const line = rawLine.trim();
+    let position = 0;
+    const take = (pattern: RegExp): RegExpExecArray | null => {
+      pattern.lastIndex = position;
+      const match = pattern.exec(line);
+      if (match) position = pattern.lastIndex;
+      return match;
+    };
+    const takeNodes = (): string[] => {
+      const ids: string[] = [];
+      do {
+        const id = take(NODE_ID)?.[0];
+        if (!id || MERMAID_KEYWORDS.has(id)) return [];
+        take(NODE_SHAPE);
+        ids.push(id);
+      } while (take(AMPERSAND));
+      return ids;
+    };
 
-    // Strip inline node definition from source side: id["label"] or id(["label"])
-    // so the id is just the leading token before [ or (
-    const stripped = line.trim().replace(/^([a-zA-Z][a-zA-Z0-9_-]*)(?:\s*[[(][^\])\n]*)/, "$1");
-
-    // Match: from -->|"label"| to   OR   from --> to
-    const withLabel =
-      /^([a-zA-Z][a-zA-Z0-9_-]*)\s*-->\s*\|"([^"]*)"\|\s*([a-zA-Z][a-zA-Z0-9_-]*)/.exec(stripped);
-    if (withLabel) {
-      const from = withLabel[1]!;
-      const label = withLabel[2]!;
-      const to = withLabel[3]!;
-      if (!MERMAID_KEYWORDS.has(from) && !MERMAID_KEYWORDS.has(to)) {
-        edges.push({ from, to, label });
+    let sources = takeNodes();
+    while (sources.length > 0) {
+      const link = take(LINK);
+      if (!link && !take(OPEN_LINK)) break;
+      const targets = takeNodes();
+      if (link) {
+        const label = link[2] ?? link[1];
+        for (const from of sources) {
+          for (const to of targets) {
+            edges.push({ from, to, label: label === undefined ? undefined : unquote(label) });
+          }
+        }
       }
-      continue;
-    }
-
-    const noLabel = /^([a-zA-Z][a-zA-Z0-9_-]*)\s*-->\s*([a-zA-Z][a-zA-Z0-9_-]*)/.exec(stripped);
-    if (noLabel) {
-      const from = noLabel[1]!;
-      const to = noLabel[2]!;
-      if (!MERMAID_KEYWORDS.has(from) && !MERMAID_KEYWORDS.has(to)) {
-        edges.push({ from, to, label: undefined });
-      }
+      sources = targets;
     }
   }
 

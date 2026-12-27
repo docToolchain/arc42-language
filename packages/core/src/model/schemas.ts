@@ -541,8 +541,11 @@ export const BuildingBlockDiagramMetaSchema = z
       "Use notation: mermaid (default flowchart) or notation: mermaid-class.",
       "Every hyphen-separated node id extracted from the diagram source must match a building-block or interface id in the model.",
       "Group child building blocks inside their parent using Mermaid subgraph.",
-      "Use roots to show only a subtree of the building block hierarchy (e.g. for a level-2 zoom).",
-      "Label every edge — unlabelled edges produce a warning (W022).",
+      "Open one building block per diagram: an overview, plus one drill-down per parent whose children matter (H018). Set roots to the opened block, e.g. roots: bb-tts.",
+      "Never show a child without its parent (H017). Only a parent that encloses everything in a drill-down may be left out.",
+      "Open a second parent only for children that are used from outside of it, so that access to its internals stays visible.",
+      "Draw every relationship between shown building blocks in at least one diagram (H016).",
+      "Label every edge with its interface id — unlabelled edges produce a warning (W022).",
     ],
   });
 

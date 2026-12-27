@@ -1,30 +1,53 @@
 import type { Rule, Diagnostic } from "../types.ts";
-import type { BuildingBlock, BuildingBlockDiagram, Workspace } from "../../model/types.ts";
+import type { Workspace } from "../../model/types.ts";
 import type { ReferenceIndex } from "../../resolver/types.ts";
-import { sourceContainsId } from "../mermaid-utils.ts";
+import { extractMermaidEdges, modelSource } from "../mermaid-utils.ts";
+import type { MermaidEdge } from "../mermaid-utils.ts";
+import { BlockHierarchy } from "./building-block-hierarchy.ts";
+
+/** Whether every opened parent but `focus` is needed by a relationship or as a frame. */
+function explains(
+  focus: string,
+  opened: Map<string, string[]>,
+  edges: MermaidEdge[],
+  hierarchy: BlockHierarchy,
+): boolean {
+  const within = (id: string, outer: string) => id === outer || hierarchy.isInside(id, outer);
+
+  return [...opened].every(([parent, children]) => {
+    if (parent === focus) return true;
+    const belowFocus = hierarchy.isInside(parent, focus);
+    return children.every((child) => {
+      if (opened.has(child)) return true; // a frame; the child is judged on its own
+      return edges.some((edge) => {
+        if (edge.to === child && !within(edge.from, parent)) return true;
+        if (belowFocus) return false;
+        return (
+          (edge.from === child && within(edge.to, focus)) ||
+          (edge.to === child && within(edge.from, focus))
+        );
+      });
+    });
+  });
+}
 
 /**
  * H018 — A building-block diagram mixes abstraction levels.
  *
- * Fires when a diagram shows blocks from more than one decomposition depth
- * that cannot be explained as a single intentional drill-down. Specifically:
+ * A diagram opens one building block: it shows that parent with its children.
+ * The opened block is taken from `roots`, or else any shown parent that explains
+ * the diagram. A further parent may only be open where a relationship needs it:
  *
- * A diagram is NOT mixed-abstraction when all children present share the same
- * single parent (a deliberate drill-down: one parent box + its direct children).
+ * - inside the opened block, for children that are used from outside their parent.
+ *   Seeing such a frame open in an overview signals access to internals;
+ * - elsewhere, for children that have a relationship with the inside of the
+ *   opened block, or that are used from outside their parent;
+ * - around the opened block or another justified parent, as their frame.
  *
- * A diagram IS mixed-abstraction when there are children belonging to more than
- * one distinct parent that also appears in the diagram — meaning the author has
- * accidentally put both a top-level view and a drill-down view in one picture.
+ * Children of a further parent that merely use something outside of it do not
+ * justify opening it: the parent stands for them, and its own diagram shows them.
  *
- * Example of a valid drill-down (does NOT fire):
- *   bb-core, bb-parser, bb-builder, bb-resolver   (all children of bb-core)
- *
- * Example of mixed abstraction (DOES fire):
- *   bb-cli, bb-core, bb-parser, bb-workspace
- *   bb-parser is a child of bb-core, and bb-core is a peer of bb-cli/bb-workspace
- *
- * Note: H017 is the complementary rule — it fires when a child is shown WITHOUT
- * its parent. H018 fires when children of different parents are mixed together.
+ * H017 is the complementary rule: it fires when a child is shown WITHOUT its parent.
  */
 export const h018BuildingBlockDiagramMixedAbstractionLevels: Rule = {
   meta: {
@@ -33,68 +56,36 @@ export const h018BuildingBlockDiagramMixedAbstractionLevels: Rule = {
     type: "suggestion",
     docs: {
       description:
-        "A building-block diagram mixes abstraction levels — children of different parents appear alongside their respective parents",
+        "A building-block diagram mixes abstraction levels — it opens more than one parent without a relationship that needs it",
       rationale:
-        "arc42 building-block diagrams are most readable at a single decomposition level. A drill-down showing one parent and all its direct children is valid. But mixing several parents with their respective children in the same view makes it impossible to see both the top-level structure and the internal detail clearly. Split into a top-level diagram and separate drill-down diagrams per parent.",
+        "arc42 building-block diagrams are most readable at a single decomposition level: one opened parent with its direct children. Opening further parents buries the structure in detail. Split into an overview and one drill-down diagram per parent. A further parent may be open only for children that are used from outside, so that access to internals stays visible.",
       arc42Chapter: 5,
       recommended: true,
     },
   },
   check(workspace: Workspace, _index: ReferenceIndex): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
-
-    const blockById = new Map(
-      workspace.elements
-        .filter((e): e is BuildingBlock => e.kind === "building-block")
-        .map((b) => [b.id, b]),
-    );
+    const hierarchy = new BlockHierarchy(workspace);
 
     for (const diagram of workspace.diagrams) {
-      if (diagram.diagramType !== "building-block") continue;
-      if (!diagram.source || diagram.source.trim() === "") continue;
+      if (diagram.diagramType !== "building-block" || !diagram.source?.trim()) continue;
 
-      const bb = diagram as BuildingBlockDiagram;
+      const source = modelSource(diagram);
+      const opened = hierarchy.openedIn(hierarchy.shownIn(source));
+      if (opened.size <= 1) continue; // overview without children, or one drill-down
 
-      // Collect all model block ids that appear in this diagram's source
-      const presentIds = new Set<string>();
-      for (const block of blockById.values()) {
-        if (sourceContainsId(diagram.source, block.id)) {
-          presentIds.add(block.id);
-        }
-      }
+      const edges = extractMermaidEdges(source);
+      const roots = diagram.roots.filter((root) => opened.has(root));
+      const candidates = roots.length > 0 ? roots : [...opened.keys()];
+      if (candidates.some((focus) => explains(focus, opened, edges, hierarchy))) continue;
 
-      // Find all (child, parent) pairs where both are present in the diagram
-      const childParentPairs: Array<{ childId: string; parentId: string }> = [];
-      for (const blockId of presentIds) {
-        const block = blockById.get(blockId);
-        if (!block?.parent) continue;
-        if (!presentIds.has(block.parent)) continue;
-        childParentPairs.push({ childId: blockId, parentId: block.parent });
-      }
-
-      if (childParentPairs.length === 0) continue; // no parent-child pairs — clean diagram
-
-      // Determine the set of distinct parents that have children present
-      const parentsWithChildren = new Set(childParentPairs.map((p) => p.parentId));
-
-      // A single parent with its children is a legitimate drill-down — don't fire.
-      // Multiple parents each with their own children in the same diagram = mixed abstraction.
-      if (parentsWithChildren.size <= 1) continue;
-
-      // Fire once per diagram listing the parents involved
-      const parentLabels = [...parentsWithChildren]
-        .map((id) => {
-          const b = blockById.get(id);
-          return b ? `'${id}' (${b.title})` : `'${id}'`;
-        })
-        .join(", ");
-
+      const parentLabels = [...opened.keys()].map((id) => hierarchy.label(id)).join(", ");
       diagnostics.push({
         code: "H018",
         severity: "hint",
         message: `Diagram '${diagram.id}' mixes abstraction levels — blocks from multiple parents appear alongside their children (${parentLabels}). Consider separate drill-down diagrams per parent.`,
-        file: bb.loc.file,
-        line: bb.loc.line,
+        file: diagram.loc.file,
+        line: diagram.loc.line,
       });
     }
 

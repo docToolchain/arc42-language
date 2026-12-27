@@ -1,6 +1,6 @@
 import type { ContextDiagram, Workspace } from "../../model/types.ts";
 import type { ReferenceIndex } from "../../resolver/types.ts";
-import { extractMermaidIds } from "../mermaid-utils.ts";
+import { extractMermaidIds, modelSource } from "../mermaid-utils.ts";
 import type { Diagnostic, Rule } from "../types.ts";
 
 /**
@@ -45,7 +45,7 @@ export const w028ContextDiagramInternalBuildingBlock: Rule = {
       if (diagram.diagramType !== "context" || !diagram.source?.trim()) continue;
       const context = diagram as ContextDiagram;
 
-      for (const id of extractMermaidIds(diagram.source)) {
+      for (const id of extractMermaidIds(modelSource(diagram))) {
         if (!buildingBlockIds.has(id) || actorFacingProviders.has(id)) continue;
         diagnostics.push({
           code: "W028",

@@ -31,6 +31,7 @@ graph TD
     bb-cli -->|"if-cli-workspace-adapter"| bb-workspace-fs
     bb-workspace-fs -->|"if-fs-workspace"| bb-workspace
     bb-core -->|"if-workspace-paths"| bb-workspace-fs
+    bb-core -->|"if-workspace-diff"| bb-workspace-fs
     bb-cli -->|"if-cli-web"| bb-web-renderer
     bb-cli -->|"if-history-format"| bb-web-renderer
     bb-web-renderer -->|"if-web-cli-api"| bb-cli

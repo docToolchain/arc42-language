@@ -1,27 +1,31 @@
 import type { Rule, Diagnostic } from "../types.ts";
-import type {
-  BuildingBlock,
-  BuildingBlockDiagram,
-  Interface,
-  Workspace,
-} from "../../model/types.ts";
+import type { BuildingBlockDiagram, Workspace } from "../../model/types.ts";
 import type { ReferenceIndex } from "../../resolver/types.ts";
 import { basename } from "../../path-utils.ts";
-import { sourceContainsId } from "../mermaid-utils.ts";
+import {
+  extractMermaidEdges,
+  isFlowchart,
+  modelSource,
+  sourceContainsId,
+} from "../mermaid-utils.ts";
+import { BlockHierarchy } from "./building-block-hierarchy.ts";
+
+function relationshipKey(consumer: string, provider: string, interfaceId: string): string {
+  return `${consumer}→${provider}|${interfaceId}`;
+}
 
 /**
- * H016 — Some interfaces between visualized building blocks are missing from
- * the building-block diagrams in chapter 5.
+ * H016 — A relationship between visualized building blocks is missing from the
+ * building-block diagrams in chapter 5.
  *
- * Union coverage: an interface is considered visualized if its id appears in
- * the source of at least one building-block diagram in the file. A hint fires
- * for each interface whose both endpoints are visualized but whose id is absent
- * from every diagram source.
+ * Union coverage: a relationship (consumer requires an interface of a provider) is
+ * visualized if at least one building-block diagram in the file draws an edge from
+ * the consumer to the provider with the interface id as its label. A hint fires for
+ * each relationship whose endpoints are both visualized but that no diagram draws.
+ * It is not enough that the interface id appears on the edge of another consumer.
  *
- * Note: checking by id matches the typical Mermaid edge pattern where the
- * interface id is used as a node or label identifier. If the author uses a
- * different identifier in the diagram, this hint may be a false positive — it
- * is intentionally low-noise (hint severity).
+ * Edges are only extracted from flowcharts. In other notations, such as class
+ * diagrams, the interface id in the source is enough.
  */
 export const h016BuildingBlockDiagramMissingInterfaces: Rule = {
   meta: {
@@ -30,15 +34,16 @@ export const h016BuildingBlockDiagramMissingInterfaces: Rule = {
     type: "suggestion",
     docs: {
       description:
-        "Some interfaces between visualized building blocks are missing from the building-block diagrams",
+        "A relationship between visualized building blocks is not drawn in any building-block diagram",
       rationale:
-        "When both endpoints of an interface are visualized in a building-block diagram, the interface edge should also appear so the diagram is structurally complete.",
+        "When both the consumer and the provider of an interface are visualized, an edge between them must appear in at least one diagram. Otherwise the diagrams silently hide a relationship, for example one that crosses the boundary of a parent.",
       arc42Chapter: 5,
       recommended: true,
     },
   },
   check(workspace: Workspace, index: ReferenceIndex): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
+    const hierarchy = new BlockHierarchy(workspace);
 
     for (const doc of workspace.documents) {
       const base = basename(doc.filePath);
@@ -51,37 +56,28 @@ export const h016BuildingBlockDiagramMissingInterfaces: Rule = {
       if (fileDiagrams.length === 0) continue;
 
       const firstDiagram = fileDiagrams[0]!;
-      const unionSource = fileDiagrams.map((d) => d.source).join("\n");
-
-      // Determine which block ids are visualized across all diagrams
-      const buildingBlocks = workspace.elements.filter(
-        (e): e is BuildingBlock => e.kind === "building-block",
+      const sources = fileDiagrams.map((diagram) => modelSource(diagram));
+      const shown = hierarchy.shownIn(sources.join("\n"));
+      const drawn = new Set(
+        sources
+          .filter(isFlowchart)
+          .flatMap(extractMermaidEdges)
+          .map((edge) => relationshipKey(edge.from, edge.to, edge.label ?? "")),
       );
-      const visualizedBlockIds = new Set(
-        buildingBlocks.filter((b) => sourceContainsId(unionSource, b.id)).map((b) => b.id),
-      );
+      const otherSources = sources.filter((source) => !isFlowchart(source)).join("\n");
 
-      const interfaces = workspace.elements.filter((e): e is Interface => e.kind === "interface");
+      for (const { consumer, provider, interface: ifaceId } of index.interfaceEdges) {
+        if (!shown.has(consumer) || !shown.has(provider)) continue;
+        if (drawn.has(relationshipKey(consumer, provider, ifaceId))) continue;
+        if (sourceContainsId(otherSources, ifaceId)) continue;
 
-      for (const iface of interfaces) {
-        const relationships = index.interfaceEdges.filter((edge) => edge.interface === iface.id);
-        if (
-          relationships.some(
-            (edge) =>
-              visualizedBlockIds.has(edge.consumer) && visualizedBlockIds.has(edge.provider),
-          )
-        ) {
-          // Both endpoints are visualized — the interface id should appear in at least one source
-          if (!sourceContainsId(unionSource, iface.id)) {
-            diagnostics.push({
-              code: "H016",
-              severity: "hint",
-              message: `Interface '${iface.id}' (${iface.title}) between visualized blocks is not shown in any building-block diagram`,
-              file: firstDiagram.loc.file,
-              line: firstDiagram.loc.line,
-            });
-          }
-        }
+        diagnostics.push({
+          code: "H016",
+          severity: "hint",
+          message: `Building block ${hierarchy.label(consumer)} requires interface '${ifaceId}' of ${hierarchy.label(provider)}, but no building-block diagram draws this relationship — add ${consumer} -->|"${ifaceId}"| ${provider}`,
+          file: firstDiagram.loc.file,
+          line: firstDiagram.loc.line,
+        });
       }
     }
 

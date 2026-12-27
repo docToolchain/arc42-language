@@ -1,7 +1,7 @@
 import type { Rule, Diagnostic } from "../types.ts";
 import type { Actor, BuildingBlock, ContextDiagram, Workspace } from "../../model/types.ts";
 import type { ReferenceIndex } from "../../resolver/types.ts";
-import { extractMermaidIds } from "../mermaid-utils.ts";
+import { extractMermaidIds, modelSource } from "../mermaid-utils.ts";
 
 function diagnostic(diagram: ContextDiagram, message: string): Diagnostic {
   return {
@@ -49,7 +49,7 @@ export const e014ContextDiagramValidation: Rule = {
       if (diagram.diagramType !== "context") continue;
       if (!diagram.source || diagram.source.trim() === "") continue;
 
-      const sourceIds = extractMermaidIds(diagram.source);
+      const sourceIds = extractMermaidIds(modelSource(diagram));
 
       for (const id of sourceIds) {
         if (id.includes("-") && !knownIds.has(id)) {

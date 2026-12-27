@@ -1,7 +1,7 @@
 import type { Rule, Diagnostic } from "../types.ts";
 import type { ContextDiagram, Workspace } from "../../model/types.ts";
 import type { ReferenceIndex } from "../../resolver/types.ts";
-import { extractMermaidEdges } from "../mermaid-utils.ts";
+import { extractMermaidEdges, modelSource } from "../mermaid-utils.ts";
 
 /** Validate that context diagram edges represent actor/building-block requirements. */
 export const w023ContextDiagramEdgeWithoutInterface: Rule = {
@@ -32,7 +32,7 @@ export const w023ContextDiagramEdgeWithoutInterface: Rule = {
     for (const diagram of workspace.diagrams) {
       if (diagram.diagramType !== "context" || !diagram.source?.trim()) continue;
       const ctx = diagram as ContextDiagram;
-      for (const edge of extractMermaidEdges(diagram.source)) {
+      for (const edge of extractMermaidEdges(modelSource(diagram))) {
         if (!knownIds.has(edge.from) || !knownIds.has(edge.to)) continue;
         const label = edge.label?.trim();
         const match = index.interfaceEdges.find(
