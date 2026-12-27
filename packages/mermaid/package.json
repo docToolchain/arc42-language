@@ -23,8 +23,7 @@
     "check": "vp check"
   },
   "dependencies": {
-    "@cli42/lib": "catalog:",
-    "mermaid": "13.0.0"
+    "@cli42/lib": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

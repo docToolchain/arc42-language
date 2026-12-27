@@ -7,8 +7,8 @@ settings:
 catalogs:
   default:
     '@cli42/lib':
-      specifier: ^0.10.0
-      version: 0.10.0
+      specifier: ^0.11.0
+      version: 0.11.0
     '@semantic-release/changelog':
       specifier: 7.0.0
       version: 7.0.0
@@ -65,10 +65,6 @@ importers:
         version: 0.1.24(@types/node@24.13.3)(typescript@5.9.3)(vite@8.2.1(@types/node@24.13.3))
 
   packages/cli:
-    dependencies:
-      mermaid:
-        specifier: 13.0.0
-        version: 13.0.0
     devDependencies:
       '@arc42/core':
         specifier: workspace:*
@@ -81,7 +77,7 @@ importers:
         version: link:../workspace-fs
       '@cli42/lib':
         specifier: 'catalog:'
-        version: 0.10.0(mermaid@13.0.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.11.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
@@ -99,7 +95,7 @@ importers:
         version: link:../mermaid
       '@cli42/lib':
         specifier: 'catalog:'
-        version: 0.10.0(mermaid@13.0.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.11.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -115,10 +111,7 @@ importers:
     dependencies:
       '@cli42/lib':
         specifier: 'catalog:'
-        version: 0.10.0(mermaid@13.0.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      mermaid:
-        specifier: 13.0.0
-        version: 13.0.0
+        version: 0.11.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -171,13 +164,10 @@ importers:
         version: link:../core
       '@cli42/lib':
         specifier: 'catalog:'
-        version: 0.10.0(mermaid@13.0.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.11.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       marked:
         specifier: ^14.0.0
         version: 14.1.4
-      mermaid:
-        specifier: ^13.0.0
-        version: 13.0.0
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -220,7 +210,7 @@ importers:
         version: link:../core
       '@cli42/lib':
         specifier: 'catalog:'
-        version: 0.10.0(mermaid@13.0.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.11.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -338,11 +328,10 @@ packages:
     resolution: {integrity: sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg==}
     engines: {node: '>=6.9.0'}
 
-  '@cli42/lib@0.10.0':
-    resolution: {integrity: sha512-dU8OUt5Den7kTV5R/Ti0BJ2l50BkWb8tI9wIvCf5c78w1UBUHpGqrTgLL8UqTT4JhAe8ruXp4Teymd5YKGf4Ow==}
+  '@cli42/lib@0.11.0':
+    resolution: {integrity: sha512-fYB2Lc5elRNsDqRNbdhrJ8Zc+Rfum9IMP6xNN0zu39UKYIhfxYs1kiuPfoFD1T5t29W60/Aqt2VGP9frPO5N8A==}
     engines: {node: '>=22.6'}
     peerDependencies:
-      mermaid: ^13
       react: ^18
       react-dom: ^18
     peerDependenciesMeta:
@@ -3133,7 +3122,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@cli42/lib@0.10.0(mermaid@13.0.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@cli42/lib@0.11.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@asciidoctor/core': 4.1.0
       marked: 14.1.4
